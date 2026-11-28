@@ -56,6 +56,11 @@ struct Config
 	int acceptMaxSeconds = 0;
 	int acceptMinIncrement = 0;
 
+	std::vector<std::string> blockList;
+	std::vector<std::string> onlineBlockLists;
+	int onlineBlockListRefreshSeconds = 1800;
+	bool challengeBlockList = false;
+
 	std::vector<std::string> challengeUsers;
 	int challengeIntervalSeconds = 600;
 	int challengeInitialDelaySeconds = 10;

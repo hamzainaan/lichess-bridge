@@ -1,3 +1,4 @@
+#include "blocklist.h"
 #include "book.h"
 #include "config.h"
 #include "engine.h"
@@ -236,6 +237,26 @@ int main(int argc, char **argv)
 		util::info("book loaded: " + config.bookPath + " (" + std::to_string(book.size()) + " entries)");
 	}
 
+	Blocklist blocklist(config.blockList, config.onlineBlockLists);
+	if (blocklist.hasOnlineLists())
+		blocklist.refresh(&stopFlag);
+	if (!config.blockList.empty() || blocklist.hasOnlineLists())
+		util::info("block list: " + std::to_string(blocklist.size()) + " accounts from " + std::to_string(config.blockList.size())
+		           + " configured names and " + std::to_string(config.onlineBlockLists.size()) + " online lists");
+	std::thread blocklistRefresher;
+	if (blocklist.hasOnlineLists() && config.onlineBlockListRefreshSeconds > 0)
+	{
+		blocklistRefresher = std::thread([&] {
+			while (!stopFlag)
+			{
+				for (int tick = 0; tick < config.onlineBlockListRefreshSeconds * 5 && !stopFlag; ++tick)
+					util::sleepMs(200);
+				if (!stopFlag)
+					blocklist.refresh(&stopFlag);
+			}
+		});
+	}
+
 	std::atomic<int> matchState{ IDLE };
 	std::thread gameThread;
 	std::thread scheduler;
@@ -366,6 +387,12 @@ int main(int argc, char **argv)
 					client.declineChallenge(info.id, "later", callError);
 					return true;
 				}
+				if (blocklist.contains(info.challenger))
+				{
+					util::info("declining challenge from " + info.challenger + " (block list)");
+					client.declineChallenge(info.id, "generic", callError);
+					return true;
+				}
 				std::string reason;
 				if (!acceptsChallenge(info, config, reason))
 				{
@@ -454,6 +481,8 @@ int main(int argc, char **argv)
 	util::info("shutting down");
 	if (drainWatcher.joinable())
 		drainWatcher.join();
+	if (blocklistRefresher.joinable())
+		blocklistRefresher.join();
 	if (scheduler.joinable())
 		scheduler.join();
 	if (gameThread.joinable())

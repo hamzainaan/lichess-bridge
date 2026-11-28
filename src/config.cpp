@@ -169,6 +169,27 @@ namespace
 			if (!parseInt(value, config.acceptMinIncrement))
 				return error = "invalid accept_min_increment '" + value + "'", false;
 		}
+		else if (key == "block_list")
+		{
+			for (std::string &name : util::split(value, ','))
+				config.blockList.push_back(std::move(name));
+		}
+		else if (key == "online_block_list")
+		{
+			if (value.rfind("https://", 0) != 0)
+				return error = "online_block_list must be an https:// url: " + value, false;
+			config.onlineBlockLists.push_back(value);
+		}
+		else if (key == "online_block_list_refresh")
+		{
+			if (!parseInt(value, config.onlineBlockListRefreshSeconds))
+				return error = "invalid online_block_list_refresh '" + value + "'", false;
+		}
+		else if (key == "challenge_block_list")
+		{
+			if (!parseBool(value, config.challengeBlockList))
+				return error = "invalid challenge_block_list '" + value + "'", false;
+		}
 		else if (key == "challenge_users")
 			config.challengeUsers = util::split(value, ',');
 		else if (key == "challenge_interval")
@@ -339,6 +360,8 @@ bool Config::load(const std::string &path, std::string &error)
 		return error = "draw_offer_cp, draw_accept_cp, draw_offer_min_ply must not be negative and draw_offer_moves must be at least 1", false;
 	if (opponentIdleAbortSeconds < 0)
 		return error = "opponent_idle_abort must not be negative", false;
+	if (onlineBlockListRefreshSeconds < 0)
+		return error = "online_block_list_refresh must not be negative", false;
 	if (requestIntervalMs < 0 || rateLimitBackoffMs < 0)
 		return error = "request_interval and rate_limit_backoff must not be negative", false;
 	for (const std::string &outcome : rematchOn)
