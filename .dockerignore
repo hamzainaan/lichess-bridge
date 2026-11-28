@@ -1,0 +1,6 @@
+.git
+build
+bridge
+bridge.exe
+*.conf
+*.log
