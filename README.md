@@ -37,6 +37,29 @@ make windows WINDOWS_PREFIX=/opt/mingw
 ```
 
 
+## Docker
+
+```
+docker build -t lichess-bridge .
+```
+
+The image holds only the bridge, runs it as uid 10001 and reads
+`/config/bridge.conf`. Add the engine in an image of your own, for example
+
+```
+FROM lichess-bridge
+COPY myengine /usr/local/bin/myengine
+```
+
+and start it with the config mounted read-only, readable by uid 10001:
+
+```
+docker run -d --init --restart unless-stopped -v ./bridge.conf:/config/bridge.conf:ro my-bot
+```
+
+`docker kill -s USR1 <container>` drains the bridge (see below). The token can
+also be passed as `LICHESS_TOKEN` instead of the `token` key.
+
 ## Config keys
 
 | Key | Default | Meaning |
