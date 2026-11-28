@@ -282,6 +282,9 @@ int main(int argc, char **argv)
 			std::deque<std::string> recent;
 			size_t next = 0;
 			int sent = 0;
+			const auto blocked = [&](const std::string &name) {
+				return config.challengeBlockList && blocklist.contains(name);
+			};
 
 			for (int tick = 0; tick < config.challengeInitialDelaySeconds * 5 && !stopFlag && !drainFlag; ++tick)
 				util::sleepMs(200);
@@ -305,13 +308,13 @@ int main(int argc, char **argv)
 					{
 						std::vector<std::string> pool;
 						for (const std::string &name : bots)
-							if (!util::iequals(name, username) && std::find(recent.begin(), recent.end(), name) == recent.end())
+							if (!util::iequals(name, username) && !blocked(name) && std::find(recent.begin(), recent.end(), name) == recent.end())
 								pool.push_back(name);
 						if (pool.empty())
 						{
 							recent.clear();
 							for (const std::string &name : bots)
-								if (!util::iequals(name, username))
+								if (!util::iequals(name, username) && !blocked(name))
 									pool.push_back(name);
 						}
 						if (pool.empty())
@@ -322,8 +325,17 @@ int main(int argc, char **argv)
 				}
 				else
 				{
-					opponent = config.challengeUsers[next % config.challengeUsers.size()];
-					++next;
+					for (size_t tried = 0; tried < config.challengeUsers.size() && opponent.empty(); ++tried)
+					{
+						const std::string &candidate = config.challengeUsers[next % config.challengeUsers.size()];
+						++next;
+						if (blocked(candidate))
+							util::info("skipping " + candidate + " (block list)");
+						else
+							opponent = candidate;
+					}
+					if (opponent.empty())
+						util::warn("every challenge_users entry is on the block list");
 				}
 
 				if (!opponent.empty())
