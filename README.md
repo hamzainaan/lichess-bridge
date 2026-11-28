@@ -85,6 +85,10 @@ make windows WINDOWS_PREFIX=/opt/mingw
 | `accept_min_seconds` | 0 | minimum initial clock, seconds |
 | `accept_max_seconds` | 0 | maximum initial clock, 0 disables the cap |
 | `accept_min_increment` | 0 | minimum increment, seconds, 0 disables the filter |
+| `block_list` | empty | comma separated accounts whose challenges are declined, repeatable |
+| `online_block_list` | empty | `https://` url of a block list with one account per line, repeatable |
+| `online_block_list_refresh` | 1800 | seconds between block list downloads, 0 downloads once at start |
+| `challenge_block_list` | false | also skip block listed bots when sending challenges |
 | `challenge_users` | empty | bot accounts to challenge, comma separated (ignored while `challenge_bots` is on) |
 | `challenge_bots` | false | discover online bots and challenge a random one |
 | `challenge_variants` | empty | variants drawn from per outgoing challenge, `standard,chess960` |
@@ -153,6 +157,28 @@ castling, en passant and side to move), disabled entries (weight 0) are
 skipped, and a move is drawn at random weighted by the entry weight. The book
 is consulted while the played move count is below `book_depth`; anything the
 book does not answer is searched by the engine.
+
+## Block lists
+
+Challenges from accounts on a block list are declined. `block_list` names
+accounts directly, `online_block_list` downloads a plain text list with one
+account per line (blank lines and lines starting with `#` are ignored), the
+same format lichess-bot reads for its `online_block_list`. Names are matched
+case-insensitively. The lists are downloaded at start and again every
+`online_block_list_refresh` seconds; when a download fails the previous copy
+stays in use. No Lichess token is sent with these requests.
+
+With `challenge_block_list = true`, block listed bots are also left out when
+the bridge picks an opponent for `challenge_bots` or `challenge_users`, like
+lichess-bot's `include_challenge_block_list`.
+
+For example, to keep away from bots running Stockfish and other strong engine
+clones:
+
+```
+online_block_list    = https://raw.githubusercontent.com/xu-shawn/lichess-bots-blocklist/refs/heads/main/blocklist
+challenge_block_list = true
+```
 
 ## Reconnection
 

@@ -63,6 +63,12 @@ accept_min_seconds      = 0
 accept_max_seconds      = 0
 accept_min_increment    = 0
 
+# Block lists
+block_list              =
+# online_block_list     = https://raw.githubusercontent.com/xu-shawn/lichess-bots-blocklist/refs/heads/main/blocklist
+online_block_list_refresh = 1800
+challenge_block_list    = false
+
 # Sending challenges
 # challenge_users       = botfriend,somebot
 challenge_bots          = false
