@@ -459,7 +459,6 @@ namespace
 			start = end + 1;
 		}
 
-		clocked = clocked || state.find("wtime") != nullptr;
 		wtime = static_cast<int>(json::integer(state, "wtime", wtime));
 		btime = static_cast<int>(json::integer(state, "btime", btime));
 		winc = static_cast<int>(json::integer(state, "winc", winc));
