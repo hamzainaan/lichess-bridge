@@ -258,6 +258,7 @@ int main(int argc, char **argv)
 	}
 
 	std::atomic<int> matchState{ IDLE };
+	std::string activeGameId;
 	std::thread gameThread;
 	std::thread scheduler;
 	std::thread acceptTimer;
@@ -453,6 +454,11 @@ int main(int argc, char **argv)
 					return true;
 
 				const int state = matchState.load();
+				if (state == PLAYING && gameId == activeGameId)
+				{
+					util::info("game " + gameId + " already in progress, ignoring repeated start");
+					return true;
+				}
 				if (state == PLAYING)
 				{
 					util::warn("game " + gameId + " started while busy, resigning");
@@ -461,6 +467,7 @@ int main(int argc, char **argv)
 				}
 
 				matchState.store(PLAYING);
+				activeGameId = gameId;
 				util::info("game starting: " + gameId);
 				startGame(gameId, colorHint);
 			}
